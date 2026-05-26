@@ -1,0 +1,22 @@
+{
+    "binh_tinh": {
+        "name": "Điềm tĩnh",
+        "description": "Bạn có xu hướng bình tĩnh, suy nghĩ kỹ trước khi hành động."
+    },
+    "sang_tao": {
+        "name": "Sáng tạo",
+        "description": "Bạn có trí tưởng tượng tốt, thích ý tưởng mới và cách làm khác biệt."
+    },
+    "lanh_dao": {
+        "name": "Lãnh đạo",
+        "description": "Bạn khá quyết đoán, tự tin và có xu hướng dẫn dắt người khác."
+    },
+    "huong_ngoai": {
+        "name": "Hướng ngoại",
+        "description": "Bạn thân thiện, năng lượng cao và dễ hòa nhập với môi trường mới."
+    },
+    "noi_tam": {
+        "name": "Nội tâm",
+        "description": "Bạn sống sâu sắc, quan sát tốt và thường suy nghĩ nhiều trước khi chia sẻ."
+    }
+}

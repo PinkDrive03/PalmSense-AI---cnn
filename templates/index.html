@@ -1,0 +1,412 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palm Personality AI</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1b1024, #3b173f, #120915);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 25px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(12px);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 32px;
+            color: #ff9bd5;
+        }
+
+        .subtitle {
+            color: #e9cbe5;
+            line-height: 1.6;
+        }
+
+        .camera-box {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            border-radius: 20px;
+            background: #000;
+            margin-top: 20px;
+        }
+
+        video,
+        #snapshot {
+            width: 100%;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        #snapshot {
+            position: absolute;
+            inset: 0;
+            object-fit: cover;
+            display: none;
+        }
+
+        .guide-box {
+            position: absolute;
+            width: 58%;
+            aspect-ratio: 1 / 1;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 3px dashed #ff9bd5;
+            border-radius: 24px;
+            box-shadow: 0 0 30px rgba(255, 155, 213, 0.4);
+            pointer-events: none;
+        }
+
+        .guide-text {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.55);
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: none;
+            padding: 13px 20px;
+            border-radius: 999px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+        }
+
+        .start { background: #ff70bd; }
+        .scan { background: #66c1ff; }
+        .retry { background: #9b7cff; }
+        .stop { background: rgba(255, 255, 255, 0.15); }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-title {
+            font-size: 18px;
+            color: #ffd3ed;
+            margin-bottom: 8px;
+        }
+
+        .personality {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ff9bd5;
+            margin: 10px 0;
+        }
+
+        .confidence {
+            font-size: 20px;
+            margin-bottom: 16px;
+        }
+
+        .description {
+            line-height: 1.7;
+            color: #f1d8ef;
+            margin-bottom: 25px;
+        }
+
+        .score-item { margin-bottom: 14px; }
+
+        .score-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .bar {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.15);
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff70bd, #ffc1e6);
+            width: 0%;
+            transition: 0.3s;
+        }
+
+        .status {
+            color: #ffd3ed;
+            margin-top: 12px;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        .note {
+            margin-top: 20px;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            color: #f6dff2;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        canvas { display: none; }
+
+        @media (max-width: 850px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Palm Personality AI</h1>
+            <p class="subtitle">
+                Bật camera, đưa lòng bàn tay vào khung hồng, giữ yên 1 giây rồi bấm <b>Quét lòng bàn tay</b>.
+                Hệ thống sẽ chụp 1 khung hình, gửi lên model CNN và giữ nguyên ảnh để xem kết quả.
+            </p>
+
+            <div class="camera-box">
+                <video id="video" autoplay playsinline></video>
+                <img id="snapshot" alt="Ảnh đã quét">
+                <div class="guide-box"></div>
+                <div class="guide-text">Đặt lòng bàn tay vào giữa khung này</div>
+            </div>
+
+            <div class="buttons">
+                <button class="start" id="startBtn" onclick="startCamera()">Bật camera</button>
+                <button class="scan" id="scanBtn" onclick="scanPalm()" disabled>Quét lòng bàn tay</button>
+                <button class="retry" id="retryBtn" onclick="retryScan()" disabled>Quét lại</button>
+                <button class="stop" id="stopBtn" onclick="stopCamera()" disabled>Tắt camera</button>
+            </div>
+
+            <div class="status" id="status">Camera chưa bật.</div>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="card">
+            <div class="result-title">Kết quả dự đoán</div>
+            <div class="personality" id="personality">---</div>
+            <div class="confidence" id="confidence">Độ tin cậy: --%</div>
+            <div class="description" id="description">Kết quả sẽ hiện ở đây sau khi bạn bấm quét.</div>
+            <div id="scores"></div>
+
+            <div class="note">
+                Lưu ý: Đây là demo AI. Dù đã thêm ngưỡng lọc, mô hình vẫn có thể sai nếu ánh sáng yếu,
+                ảnh mờ hoặc bàn tay lệch khỏi khung.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById("video");
+        const snapshot = document.getElementById("snapshot");
+        const canvas = document.getElementById("canvas");
+        const statusText = document.getElementById("status");
+
+        const personalityEl = document.getElementById("personality");
+        const confidenceEl = document.getElementById("confidence");
+        const descriptionEl = document.getElementById("description");
+        const scoresEl = document.getElementById("scores");
+
+        const startBtn = document.getElementById("startBtn");
+        const scanBtn = document.getElementById("scanBtn");
+        const retryBtn = document.getElementById("retryBtn");
+        const stopBtn = document.getElementById("stopBtn");
+
+        const API_BASE = window.location.port === "5500" ? "http://127.0.0.1:5000" : "";
+
+        let stream = null;
+        let isPredicting = false;
+
+        function setButtonState({ cameraOn }) {
+            startBtn.disabled = cameraOn;
+            scanBtn.disabled = !cameraOn || isPredicting;
+            retryBtn.disabled = false;
+            stopBtn.disabled = !cameraOn;
+        }
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 640, height: 480, facingMode: "user" },
+                    audio: false
+                });
+
+                video.srcObject = stream;
+                snapshot.style.display = "none";
+                video.style.visibility = "visible";
+                statusText.innerText = "Camera đang bật. Canh lòng bàn tay vào khung rồi bấm Quét lòng bàn tay.";
+                setButtonState({ cameraOn: true });
+            } catch (error) {
+                statusText.innerText = "Không mở được camera: " + error.message;
+            }
+        }
+
+        function stopTracksOnly() {
+            if (stream) {
+                stream.getTracks().forEach((track) => track.stop());
+                stream = null;
+            }
+            video.srcObject = null;
+        }
+
+        function stopCamera() {
+            stopTracksOnly();
+            statusText.innerText = "Camera đã tắt.";
+            setButtonState({ cameraOn: false });
+        }
+
+        async function retryScan() {
+            clearResult();
+            await startCamera();
+        }
+
+        function captureCenterSquare() {
+            const ctx = canvas.getContext("2d");
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+
+            const side = Math.min(vw, vh) * 0.7;
+            const sx = (vw - side) / 2;
+            const sy = (vh - side) / 2;
+
+            canvas.width = 224;
+            canvas.height = 224;
+
+            ctx.drawImage(video, sx, sy, side, side, 0, 0, 224, 224);
+            return canvas.toDataURL("image/jpeg", 0.95);
+        }
+
+        async function scanPalm() {
+            if (!stream || !video.videoWidth || !video.videoHeight || isPredicting) {
+                statusText.innerText = "Camera chưa sẵn sàng để quét.";
+                return;
+            }
+
+            isPredicting = true;
+            scanBtn.disabled = true;
+            statusText.innerText = "Đang quét ảnh...";
+
+            const imageData = captureCenterSquare();
+            snapshot.src = imageData;
+            snapshot.style.display = "block";
+            video.style.visibility = "hidden";
+
+            try {
+                const response = await fetch(`${API_BASE}/predict`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ image: imageData })
+                });
+
+                const raw = await response.text();
+                let result = null;
+
+                try {
+                    result = raw ? JSON.parse(raw) : null;
+                } catch {
+                    throw new Error(`Phản hồi không phải JSON. HTTP ${response.status}`);
+                }
+
+                if (!response.ok) {
+                    const message = result?.message || `Server lỗi HTTP ${response.status}`;
+                    throw new Error(message);
+                }
+
+                if (result?.success) {
+                    updateResult(result);
+                    statusText.innerText = "Quét thành công. Ảnh đã được cố định.";
+                    stopTracksOnly();
+                    setButtonState({ cameraOn: false });
+                    retryBtn.disabled = false;
+                } else {
+                    statusText.innerText = result?.message || "Không có kết quả dự đoán.";
+                    video.style.visibility = "visible";
+                    snapshot.style.display = "none";
+                    scanBtn.disabled = false;
+                }
+            } catch (error) {
+                statusText.innerText = "Lỗi khi quét: " + error.message;
+                video.style.visibility = "visible";
+                snapshot.style.display = "none";
+                scanBtn.disabled = false;
+            }
+
+            isPredicting = false;
+        }
+
+        function clearResult() {
+            personalityEl.innerText = "---";
+            confidenceEl.innerText = "Độ tin cậy: --%";
+            descriptionEl.innerText = "Kết quả sẽ hiện ở đây sau khi bạn bấm quét.";
+            scoresEl.innerHTML = "";
+        }
+
+        function updateResult(result) {
+            personalityEl.innerText = result.personality_name;
+            confidenceEl.innerText = "Độ tin cậy: " + result.confidence + "%";
+            descriptionEl.innerText = result.description;
+
+            scoresEl.innerHTML = "";
+            const scores = result.all_scores || {};
+
+            for (const name in scores) {
+                const value = scores[name];
+                const item = document.createElement("div");
+                item.className = "score-item";
+
+                item.innerHTML = `
+                    <div class="score-header">
+                        <span>${name}</span>
+                        <span>${value}%</span>
+                    </div>
+                    <div class="bar">
+                        <div class="bar-fill" style="width: ${value}%"></div>
+                    </div>
+                `;
+
+                scoresEl.appendChild(item);
+            }
+        }
+    </script>
+</body>
+</html>
